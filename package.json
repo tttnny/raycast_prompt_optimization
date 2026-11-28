@@ -1,0 +1,69 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "rewrite-selection",
+  "title": "表达优化",
+  "description": "用 OpenAI 兼容模型优化选中的文字。",
+  "icon": "extension-icon.png",
+  "author": "tttnny",
+  "platforms": ["macOS"],
+  "categories": ["Productivity"],
+  "private": true,
+  "version": "0.1.0",
+  "commands": [
+    {
+      "name": "rewrite",
+      "title": "优化选中文字",
+      "description": "整理或优化当前选中的文字。",
+      "keywords": ["润色", "改写", "语音转写", "rewrite", "polish"],
+      "mode": "view"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "endpoint",
+      "title": "API 地址",
+      "description": "OpenAI 兼容的 Chat Completions 完整地址。",
+      "type": "textfield",
+      "required": true,
+      "default": "https://api.openai.com/v1/chat/completions"
+    },
+    {
+      "name": "model",
+      "title": "模型名称",
+      "description": "服务商提供的模型 ID。",
+      "type": "textfield",
+      "required": true
+    },
+    {
+      "name": "apiKey",
+      "title": "API 密钥",
+      "description": "填写服务商的 API 密钥。本地服务无需认证时可留空。",
+      "type": "password",
+      "required": false
+    },
+    {
+      "name": "outputMode",
+      "title": "结果处理",
+      "description": "替换前把原文复制到剪贴板，也可选择只复制优化结果。",
+      "type": "dropdown",
+      "required": true,
+      "default": "replace",
+      "data": [
+        { "title": "替换选中文字", "value": "replace" },
+        { "title": "复制到剪贴板", "value": "copy" }
+      ]
+    }
+  ],
+  "scripts": {
+    "build": "ray build -o tmp/build --exit-on-error",
+    "dev": "ray develop",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@raycast/api": "2.14.1",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
