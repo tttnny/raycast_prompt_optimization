@@ -1,9 +1,10 @@
-import { rewriteInstruction, type RewriteMode } from "./prompts";
+import { rewriteInstruction, type PromptPreferences, type RewriteMode } from "./prompts";
 
-export interface CompletionSettings {
+export interface CompletionSettings extends PromptPreferences {
   endpoint: string;
   model: string;
   apiKey?: string;
+  reasoningEffort?: "default" | "none" | "low" | "medium" | "high";
 }
 
 interface CompletionResponse {
@@ -58,6 +59,7 @@ export async function rewriteText(
 
   const timeout = AbortSignal.timeout(60_000);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const { reasoningEffort } = settings;
   let response: Response;
   try {
     response = await fetch(endpoint, {
@@ -66,8 +68,9 @@ export async function rewriteText(
       body: JSON.stringify({
         model,
         stream: false,
+        reasoning_effort: reasoningEffort === "default" ? undefined : reasoningEffort,
         messages: [
-          { role: "system", content: rewriteInstruction(mode) },
+          { role: "system", content: rewriteInstruction(mode, settings) },
           { role: "user", content: source },
         ],
       }),

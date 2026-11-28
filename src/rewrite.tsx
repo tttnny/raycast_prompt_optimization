@@ -28,8 +28,8 @@ interface Selection {
 }
 
 const modes: { id: RewriteMode; title: string; subtitle: string }[] = [
-  { id: "tidy", title: "整理", subtitle: "理顺口述草稿，改成可以直接发送的文字" },
-  { id: "optimize", title: "优化", subtitle: "把草稿改成目标、约束和交付清楚的提示词" },
+  { id: "tidy", title: "一般", subtitle: "理顺口述草稿，改成可以直接发送的文字" },
+  { id: "optimize", title: "高级", subtitle: "把草稿改成目标、约束和交付清楚的提示词" },
 ];
 
 async function readSelection(): Promise<Selection | null> {
