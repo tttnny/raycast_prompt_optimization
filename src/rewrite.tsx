@@ -16,7 +16,9 @@ import {
 } from "@raycast/api";
 import { useEffect, useRef, useState } from "react";
 import { CompletionError, rewriteText, type CompletionSettings } from "./completion";
+import PromptSettings from "./prompt-settings";
 import type { RewriteMode } from "./prompts";
+import { loadSavedPrompts } from "./saved-prompts";
 
 interface Settings extends CompletionSettings {
   outputMode: "replace" | "copy";
@@ -66,7 +68,11 @@ export default function Rewrite() {
     setPendingMode(mode);
     try {
       const settings = getPreferenceValues<Settings>();
-      const output = await rewriteText(selection.text, mode, settings, controller.signal);
+      const fullPrompts = await loadSavedPrompts().catch(() => {
+        throw new CompletionError("无法读取已保存的提示词，请稍后重试。");
+      });
+      if (controller.signal.aborted) return;
+      const output = await rewriteText(selection.text, mode, { ...settings, fullPrompts }, controller.signal);
       if (controller.signal.aborted) return;
       if (settings.outputMode === "copy") {
         await Clipboard.copy(output);
@@ -114,6 +120,11 @@ export default function Rewrite() {
           icon={Icon.Text}
           title="未读取到选中的文字"
           description="请在原应用中选中文字，再运行「优化选中文字」。"
+          actions={
+            <ActionPanel>
+              <Action.Push title="打开提示词设置" target={<PromptSettings />} />
+            </ActionPanel>
+          }
         />
       )}
       {selection &&
@@ -126,6 +137,7 @@ export default function Rewrite() {
               pendingMode === undefined ? (
                 <ActionPanel>
                   <Action title={title} onAction={() => run(id)} />
+                  <Action.Push title="打开提示词设置" target={<PromptSettings />} />
                 </ActionPanel>
               ) : undefined
             }

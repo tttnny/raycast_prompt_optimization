@@ -1,10 +1,11 @@
-import { rewriteInstruction, type PromptPreferences, type RewriteMode } from "./prompts";
+import { defaultPrompts, type FullPrompts, type RewriteMode } from "./prompts";
 
-export interface CompletionSettings extends PromptPreferences {
+export interface CompletionSettings {
   endpoint: string;
   model: string;
   apiKey?: string;
   reasoningEffort?: "default" | "none" | "low" | "medium" | "high";
+  fullPrompts?: FullPrompts;
 }
 
 interface CompletionResponse {
@@ -70,7 +71,7 @@ export async function rewriteText(
         stream: false,
         reasoning_effort: reasoningEffort === "default" ? undefined : reasoningEffort,
         messages: [
-          { role: "system", content: rewriteInstruction(mode, settings) },
+          { role: "system", content: (settings.fullPrompts ?? defaultPrompts)[mode] },
           { role: "user", content: source },
         ],
       }),
