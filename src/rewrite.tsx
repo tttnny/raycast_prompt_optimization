@@ -31,8 +31,8 @@ interface Selection {
 }
 
 const modes: { id: RewriteMode; title: string; subtitle: string }[] = [
-  { id: "tidy", title: "一般", subtitle: "理顺口述草稿，改成可以直接发送的文字" },
-  { id: "optimize", title: "高级", subtitle: "把草稿改成目标、约束和交付清楚的提示词" },
+  { id: "tidy", title: "一般", subtitle: "整理草稿，保留原来的用途和语气" },
+  { id: "optimize", title: "高级", subtitle: "整理草稿，并适当补充和扩写" },
 ];
 
 async function readSelection(): Promise<Selection | null> {
