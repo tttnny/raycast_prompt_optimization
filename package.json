@@ -59,7 +59,22 @@
     },
     {
       "name": "reasoningEffort",
-      "title": "模型思考强度",
+      "title": "一般档思考强度",
+      "description": "适用于支持 reasoning_effort 的模型。选择「服务商默认」时，由模型服务决定。",
+      "type": "dropdown",
+      "required": true,
+      "default": "default",
+      "data": [
+        { "title": "服务商默认", "value": "default" },
+        { "title": "关闭", "value": "none" },
+        { "title": "低", "value": "low" },
+        { "title": "中", "value": "medium" },
+        { "title": "高", "value": "high" }
+      ]
+    },
+    {
+      "name": "optimizeReasoningEffort",
+      "title": "高级档思考强度",
       "description": "适用于支持 reasoning_effort 的模型。选择「服务商默认」时，由模型服务决定。",
       "type": "dropdown",
       "required": true,

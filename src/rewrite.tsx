@@ -22,6 +22,7 @@ import { loadSavedPrompts } from "./saved-prompts";
 
 interface Settings extends CompletionSettings {
   outputMode: "replace" | "copy";
+  optimizeReasoningEffort?: CompletionSettings["reasoningEffort"];
 }
 
 interface Selection {
@@ -72,7 +73,7 @@ export default function Rewrite() {
         throw new CompletionError("无法读取已保存的提示词，请稍后重试。");
       });
       if (controller.signal.aborted) return;
-      const output = await rewriteText(selection.text, mode, { ...settings, fullPrompts }, controller.signal);
+      const output = await rewriteText(selection.text, mode, { ...settings, reasoningEffort: mode === "optimize" ? settings.optimizeReasoningEffort : settings.reasoningEffort, fullPrompts }, controller.signal);
       if (controller.signal.aborted) return;
       if (settings.outputMode === "copy") {
         await Clipboard.copy(output);
