@@ -31,8 +31,8 @@ interface Selection {
 }
 
 const modes: { id: RewriteMode; title: string; subtitle: string }[] = [
-  { id: "tidy", title: "一般", subtitle: "去口水词和重复，理顺逻辑与结构" },
-  { id: "optimize", title: "高级", subtitle: "在整理基础上，补充没说明白的地方" },
+  { id: "tidy", title: "结构化整理", subtitle: "整理口述，保留原意和细节" },
+  { id: "optimize", title: "编程提示词优化", subtitle: "补充上下文和约束，让编程请求更明确" },
 ];
 
 async function readSelection(): Promise<Selection | null> {

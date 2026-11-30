@@ -59,7 +59,7 @@
     },
     {
       "name": "reasoningEffort",
-      "title": "一般档思考强度",
+      "title": "结构化整理的思考强度",
       "description": "适用于支持 reasoning_effort 的模型。选择「服务商默认」时，由模型服务决定。",
       "type": "dropdown",
       "required": true,
@@ -74,7 +74,7 @@
     },
     {
       "name": "optimizeReasoningEffort",
-      "title": "高级档思考强度",
+      "title": "编程提示词优化的思考强度",
       "description": "适用于支持 reasoning_effort 的模型。选择「服务商默认」时，由模型服务决定。",
       "type": "dropdown",
       "required": true,

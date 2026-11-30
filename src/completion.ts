@@ -1,4 +1,4 @@
-import { defaultPrompts, type FullPrompts, type RewriteMode } from "./prompts";
+import { defaultPrompts, rewriteUserMessage, type FullPrompts, type RewriteMode } from "./prompts";
 
 export interface CompletionSettings {
   endpoint: string;
@@ -72,7 +72,7 @@ export async function rewriteText(
         reasoning_effort: reasoningEffort === "default" ? undefined : reasoningEffort,
         messages: [
           { role: "system", content: (settings.fullPrompts ?? defaultPrompts)[mode] },
-          { role: "user", content: source },
+          { role: "user", content: rewriteUserMessage(source, mode) },
         ],
       }),
       signal: requestSignal,
