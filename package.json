@@ -90,7 +90,7 @@
     {
       "name": "outputMode",
       "title": "结果处理",
-      "description": "替换前把原文复制到剪贴板，也可选择只复制优化结果。",
+      "description": "替换选中文字时也会把优化结果复制到剪贴板，也可选择只复制优化结果。",
       "type": "dropdown",
       "required": true,
       "default": "replace",

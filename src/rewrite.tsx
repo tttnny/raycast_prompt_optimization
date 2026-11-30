@@ -90,16 +90,16 @@ export default function Rewrite() {
         });
         return;
       }
-      await Clipboard.copy(selection.text);
+      await Clipboard.copy(output);
       if (controller.signal.aborted) return;
       try {
         await Clipboard.paste(output, { closeMainWindow: false });
       } finally {
-        if ((await Clipboard.readText()) !== selection.text) {
-          await Clipboard.copy(selection.text);
+        if ((await Clipboard.readText()) !== output) {
+          await Clipboard.copy(output);
         }
       }
-      await showHUD("已粘贴优化结果，原文已复制", { popToRootType: PopToRootType.Immediate });
+      await showHUD("已粘贴并复制优化结果", { popToRootType: PopToRootType.Immediate });
     } catch (error) {
       if (controller.signal.aborted) return;
       await showToast({
