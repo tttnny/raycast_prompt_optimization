@@ -63,11 +63,11 @@ export default function PromptSettings() {
       />
       <Form.TextArea
         id="optimize"
-        title="编程提示词优化的系统提示词"
+        title="编程提示词优化提示词"
         value={prompts.optimize}
         onChange={(optimize) => setPrompts((current) => ({ ...(current ?? prompts), optimize }))}
       />
-      <Form.Description text="这里编辑的是系统提示词。编程提示词优化还会将原文填入内置模板。留空并保存可恢复对应的内置系统提示词。" />
+      <Form.Description text="这里编辑的是两种模式发送的系统提示词。留空并保存可恢复对应的内置提示词。" />
     </Form>
   );
 }
