@@ -1,10 +1,11 @@
 import { Action, ActionPanel, Detail, Form, showToast, Toast } from "@raycast/api";
 import { useEffect, useRef, useState } from "react";
-import { defaultPrompts, type FullPrompts } from "./prompts";
+import { defaultPrompts, ENHANCE_PROMPT_INPUT_PLACEHOLDER, type PromptTemplates } from "./prompts";
 import { loadSavedPrompts, savePrompts } from "./saved-prompts";
 
 export default function PromptSettings() {
-  const [prompts, setPrompts] = useState<FullPrompts | null>();
+  const [prompts, setPrompts] = useState<PromptTemplates | null>();
+  const [userError, setUserError] = useState<string>();
   const saving = useRef(false);
 
   useEffect(() => {
@@ -21,18 +22,23 @@ export default function PromptSettings() {
     };
   }, []);
 
-  async function save(values: FullPrompts) {
+  async function save(values: PromptTemplates) {
     if (saving.current) return;
+    if (values.user.trim() && !values.user.includes(ENHANCE_PROMPT_INPUT_PLACEHOLDER)) {
+      setUserError(`用户提示词模板需包含 ${ENHANCE_PROMPT_INPUT_PLACEHOLDER} 占位符，或留空以恢复内置模板。`);
+      return;
+    }
+    setUserError(undefined);
     saving.current = true;
-    const next = {
-      tidy: values.tidy.trim() ? values.tidy : defaultPrompts.tidy,
-      optimize: values.optimize.trim() ? values.optimize : defaultPrompts.optimize,
+    const next: PromptTemplates = {
+      system: values.system.trim() ? values.system : defaultPrompts.system,
+      user: values.user.trim() ? values.user : defaultPrompts.user,
     };
     try {
       await savePrompts(next);
       setPrompts((current) => ({
-        tidy: current?.tidy === values.tidy ? next.tidy : current?.tidy ?? next.tidy,
-        optimize: current?.optimize === values.optimize ? next.optimize : current?.optimize ?? next.optimize,
+        system: current?.system === values.system ? next.system : current?.system ?? next.system,
+        user: current?.user === values.user ? next.user : current?.user ?? next.user,
       }));
       await showToast({ style: Toast.Style.Success, title: "已保存提示词" });
     } catch {
@@ -51,23 +57,35 @@ export default function PromptSettings() {
       actions={
         <ActionPanel>
           <Action.SubmitForm title="保存提示词" onSubmit={save} />
-          <Action title="填入内置提示词" onAction={() => setPrompts(defaultPrompts)} />
+          <Action
+            title="填入内置提示词"
+            onAction={() => {
+              setUserError(undefined);
+              setPrompts(defaultPrompts);
+            }}
+          />
         </ActionPanel>
       }
     >
       <Form.TextArea
-        id="tidy"
-        title="结构化整理提示词"
-        value={prompts.tidy}
-        onChange={(tidy) => setPrompts((current) => ({ ...(current ?? prompts), tidy }))}
+        id="system"
+        title="系统提示词 (system)"
+        value={prompts.system}
+        onChange={(system) => setPrompts((current) => ({ ...(current ?? prompts), system }))}
       />
       <Form.TextArea
-        id="optimize"
-        title="编程提示词优化提示词"
-        value={prompts.optimize}
-        onChange={(optimize) => setPrompts((current) => ({ ...(current ?? prompts), optimize }))}
+        id="user"
+        title="用户提示词模板 (user)"
+        error={userError}
+        value={prompts.user}
+        onChange={(user) => {
+          if (userError) setUserError(undefined);
+          setPrompts((current) => ({ ...(current ?? prompts), user }));
+        }}
       />
-      <Form.Description text="这里编辑的是两种模式发送的系统提示词。留空并保存可恢复对应的内置提示词。" />
+      <Form.Description
+        text={`这里编辑的是编程提示词优化发送的系统提示词与用户提示词模板。用户提示词模板中用 ${ENHANCE_PROMPT_INPUT_PLACEHOLDER} 表示选中的原文；留空并保存可恢复对应的内置提示词。`}
+      />
     </Form>
   );
 }

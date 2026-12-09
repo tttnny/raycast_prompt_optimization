@@ -1,11 +1,16 @@
-import { defaultPrompts, type FullPrompts, type RewriteMode } from "./prompts";
+import {
+  buildEnhancePromptMessages,
+  defaultPrompts,
+  finalizeEnhancePromptText,
+  type PromptTemplates,
+} from "./prompts";
 
 export interface CompletionSettings {
   endpoint: string;
   model: string;
   apiKey?: string;
   reasoningEffort?: "default" | "none" | "low" | "medium" | "high";
-  fullPrompts?: FullPrompts;
+  prompts?: PromptTemplates;
 }
 
 interface CompletionResponse {
@@ -46,7 +51,6 @@ function requestError(status: number): CompletionError {
 
 export async function rewriteText(
   source: string,
-  mode: RewriteMode,
   settings: CompletionSettings,
   signal?: AbortSignal,
 ): Promise<string> {
@@ -70,10 +74,7 @@ export async function rewriteText(
         model,
         stream: false,
         reasoning_effort: reasoningEffort === "default" ? undefined : reasoningEffort,
-        messages: [
-          { role: "system", content: (settings.fullPrompts ?? defaultPrompts)[mode] },
-          { role: "user", content: source },
-        ],
+        messages: buildEnhancePromptMessages(source.trim(), settings.prompts ?? defaultPrompts),
       }),
       signal: requestSignal,
       redirect: "manual",
@@ -109,7 +110,11 @@ export async function rewriteText(
   if (typeof output !== "string" || !output.trim()) {
     throw new CompletionError("模型没有返回可用的正文，请检查模型配置。");
   }
+  const enhanced = finalizeEnhancePromptText(output);
+  if (!enhanced) {
+    throw new CompletionError("模型没有返回可用的正文，请检查模型配置。");
+  }
   const leadingWhitespace = source.match(/^\s*/)?.[0] ?? "";
   const trailingWhitespace = source.match(/\s*$/)?.[0] ?? "";
-  return leadingWhitespace + output.trim() + trailingWhitespace;
+  return leadingWhitespace + enhanced + trailingWhitespace;
 }
