@@ -11,29 +11,27 @@ import {
   Toast,
 } from "@raycast/api";
 import { CompletionError, rewriteText, type CompletionSettings } from "./completion";
+import { readSelectionWithRetry, replaceSelectionSafely, type SelectionEnvironment } from "./replace-selection";
 import { loadSavedPrompts } from "./saved-prompts";
 
 interface Settings extends CompletionSettings {
   outputMode: "replace" | "copy";
 }
 
-interface Selection {
-  text: string;
-  applicationPath: string;
-}
-
-async function readSelection(): Promise<Selection | null> {
-  try {
-    const application = await getFrontmostApplication();
-    const text = await getSelectedText();
-    return text.trim() ? { text, applicationPath: application.path } : null;
-  } catch {
-    return null;
-  }
-}
+const selectionEnv: SelectionEnvironment = {
+  getFrontmostApplication: async () => {
+    const app = await getFrontmostApplication();
+    return { path: app.path, bundleId: app.bundleId };
+  },
+  getSelectedText,
+  closeMainWindow: () => closeMainWindow({ popToRootType: PopToRootType.Suspended }),
+  copyToClipboard: (text) => Clipboard.copy(text),
+  pasteText: (text) => Clipboard.paste(text, { closeMainWindow: false }),
+  readClipboardText: () => Clipboard.readText(),
+};
 
 export default async function Rewrite() {
-  const selection = await readSelection();
+  const selection = await readSelectionWithRetry(selectionEnv);
   if (!selection) {
     await showToast({
       style: Toast.Style.Failure,
@@ -62,26 +60,22 @@ export default async function Rewrite() {
       return;
     }
 
-    await closeMainWindow({ popToRootType: PopToRootType.Suspended });
-    const current = await readSelection();
-    if (current?.applicationPath !== selection.applicationPath || current.text !== selection.text) {
-      await Clipboard.copy(output);
-      await toast.hide();
-      await showHUD("原选区已变化或无法读取，已复制优化结果", {
+    const result = await replaceSelectionSafely(selectionEnv, selection, output);
+    await toast.hide();
+
+    if (result.status === "copied_app_changed") {
+      await showHUD("已切换应用，优化结果已复制到剪贴板", {
+        popToRootType: PopToRootType.Immediate,
+      });
+      return;
+    }
+    if (result.status === "copied_paste_failed") {
+      await showHUD("无法自动粘贴，已复制优化结果（可按 ⌘V 粘贴）", {
         popToRootType: PopToRootType.Immediate,
       });
       return;
     }
 
-    await Clipboard.copy(output);
-    try {
-      await Clipboard.paste(output, { closeMainWindow: false });
-    } finally {
-      if ((await Clipboard.readText()) !== output) {
-        await Clipboard.copy(output);
-      }
-    }
-    await toast.hide();
     await showHUD("已粘贴并复制优化结果", { popToRootType: PopToRootType.Immediate });
   } catch (error) {
     toast.style = Toast.Style.Failure;

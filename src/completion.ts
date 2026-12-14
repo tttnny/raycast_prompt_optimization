@@ -1,9 +1,13 @@
 import {
   buildEnhancePromptMessages,
+  buildRepairFeedbackMessage,
   defaultPrompts,
-  finalizeEnhancePromptText,
+  validateAndRepairEnhancedOutput,
+  type ChatMessage,
   type PromptTemplates,
 } from "./prompts";
+
+const MAX_REPAIR_ATTEMPTS = 1;
 
 export interface CompletionSettings {
   endpoint: string;
@@ -49,22 +53,15 @@ function requestError(status: number): CompletionError {
   }
 }
 
-export async function rewriteText(
-  source: string,
-  settings: CompletionSettings,
-  signal?: AbortSignal,
+async function requestCompletion(
+  endpoint: URL,
+  headers: Record<string, string>,
+  model: string,
+  reasoningEffort: CompletionSettings["reasoningEffort"],
+  messages: ChatMessage[],
+  requestSignal: AbortSignal,
+  timeout: AbortSignal,
 ): Promise<string> {
-  const endpoint = completionEndpoint(settings.endpoint);
-  const model = settings.model.trim();
-  if (!model) throw new CompletionError("请在扩展设置中填写模型名称。");
-
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  const apiKey = settings.apiKey?.trim();
-  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
-
-  const timeout = AbortSignal.timeout(60_000);
-  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
-  const { reasoningEffort } = settings;
   let response: Response;
   try {
     response = await fetch(endpoint, {
@@ -74,7 +71,7 @@ export async function rewriteText(
         model,
         stream: false,
         reasoning_effort: reasoningEffort === "default" ? undefined : reasoningEffort,
-        messages: buildEnhancePromptMessages(source.trim(), settings.prompts ?? defaultPrompts),
+        messages,
       }),
       signal: requestSignal,
       redirect: "manual",
@@ -110,11 +107,54 @@ export async function rewriteText(
   if (typeof output !== "string" || !output.trim()) {
     throw new CompletionError("模型没有返回可用的正文，请检查模型配置。");
   }
-  const enhanced = finalizeEnhancePromptText(output);
-  if (!enhanced) {
+  return output;
+}
+
+export async function rewriteText(
+  source: string,
+  settings: CompletionSettings,
+  signal?: AbortSignal,
+): Promise<string> {
+  const endpoint = completionEndpoint(settings.endpoint);
+  const model = settings.model.trim();
+  if (!model) throw new CompletionError("请在扩展设置中填写模型名称。");
+
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const apiKey = settings.apiKey?.trim();
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+  const timeout = AbortSignal.timeout(60_000);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const trimmedSource = source.trim();
+  // Append-only message array (pi-style minimal agent loop) to preserve prompt prefix cache on repair retries.
+  const messages = buildEnhancePromptMessages(trimmedSource, settings.prompts ?? defaultPrompts);
+  const requireTags = messages[0].content.includes("<rewritten_prompt>");
+
+  let bestText = "";
+  for (let attempt = 0; attempt <= MAX_REPAIR_ATTEMPTS; attempt += 1) {
+    const raw = await requestCompletion(
+      endpoint,
+      headers,
+      model,
+      settings.reasoningEffort,
+      messages,
+      requestSignal,
+      timeout,
+    );
+    const check = validateAndRepairEnhancedOutput(raw, trimmedSource, { requireTags });
+    if (check.text) bestText = check.text;
+    if (check.ok || attempt === MAX_REPAIR_ATTEMPTS) break;
+
+    messages.push(
+      { role: "assistant", content: raw },
+      { role: "user", content: buildRepairFeedbackMessage(check.errors) },
+    );
+  }
+
+  if (!bestText) {
     throw new CompletionError("模型没有返回可用的正文，请检查模型配置。");
   }
   const leadingWhitespace = source.match(/^\s*/)?.[0] ?? "";
   const trailingWhitespace = source.match(/\s*$/)?.[0] ?? "";
-  return leadingWhitespace + enhanced + trailingWhitespace;
+  return leadingWhitespace + bestText + trailingWhitespace;
 }
