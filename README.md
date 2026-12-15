@@ -2,16 +2,37 @@
 
 在 macOS 应用中选中文字，通过 Raycast 直接优化编程提示词。扩展会把选中的文字交给你配置的 OpenAI Chat Completions 接口，然后替换原选区或复制到剪贴板。
 
+特点：
+- 只扩写、不续写，严格忠于原文范围，不凭空编造需求或通用套话。
+- 将口语化描述自动升级为准确、自然的专业术语，并按复杂度自动排版（多要点编号分点，单目标简洁段落）。
+- 逐字符保留 `/` 命令（如 `/plan`、`/计划`）与 `@` 路径/文件引用及其前后空格，内置结构化输出解析与前缀缓存纠错重试。
+- 支持任意 OpenAI 兼容服务商及本地模型，可在「提示词设置」中自由查看和自定义提示词模板。
+
 ## 安装
 
-在项目目录中运行：
+环境要求：macOS、[Raycast](https://www.raycast.com/)、Node.js（建议 >= 20）。
+
+在终端中运行：
 
 ```sh
+git clone https://github.com/tttnny/raycast_prompt_optimization.git
+cd raycast_prompt_optimization
 npm ci
 npm run dev
 ```
 
-在 Raycast 中搜「优化选中文字」。开发命令启动后，可以按 `Ctrl+C` 停止，扩展会留在 Raycast 中。改动代码后重新运行开发命令即可更新。
+待终端输出 `ready - built extension successfully` 后，按 `Ctrl+C` 停止即可，扩展会保留在 Raycast 中。随后在 Raycast 中搜索「优化选中文字」或「提示词设置」即可使用。
+
+### 更新
+
+```sh
+cd raycast_prompt_optimization
+git pull
+npm ci
+npm run dev
+```
+
+构建完成后按 `Ctrl+C` 停止。若你此前在「提示词设置」中保存过自定义提示词，打开「提示词设置」执行一次「填入内置提示词」并保存，即可切换为最新内置模板。
 
 ## 配置
 

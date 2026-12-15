@@ -5,6 +5,7 @@
   "description": "用 OpenAI 兼容模型优化选中的编程提示词。",
   "icon": "extension-icon.png",
   "author": "tttnny",
+  "license": "MIT",
   "platforms": ["macOS"],
   "categories": ["Productivity"],
   "private": true,
