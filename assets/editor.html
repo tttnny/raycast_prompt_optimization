@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:light dark;font:16px/1.65 -apple-system,sans-serif;--line:color-mix(in srgb,CanvasText 13%,transparent);--soft:color-mix(in srgb,CanvasText 6%,transparent)}
+body{margin:0;height:100vh;display:flex;flex-direction:column}
+main{overflow:auto;flex:1;display:flex;flex-direction:column}
+#loading{margin:auto;opacity:.64;font-size:14px}
+#content,.tiptap{flex:1;display:flex;flex-direction:column}
+.tiptap{display:block;padding:18px 28px;outline:none;overflow-wrap:anywhere}
+p,ol,ul,blockquote,pre,table{margin:.45em 0}
+h1,h2,h3,h4,h5,h6{margin:.8em 0 .35em;line-height:1.35}
+.tiptap>:first-child{margin-top:0}
+h1{font-size:1.55em}h2{font-size:1.3em}h3{font-size:1.12em}
+ul,ol{padding-left:1.55em}li p{margin:0}
+blockquote{border-left:3px solid #669ceb;padding-left:1em}
+pre,code{background:var(--soft);border-radius:5px;padding:.14em .28em;font: 14px/1.55 ui-monospace,monospace}
+pre{padding:12px;white-space:pre-wrap}pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--line);padding:4px 9px}th{background:var(--soft)}
+ul[data-type=taskList]{list-style:none;padding:0}ul[data-type=taskList] li{display:flex;gap:8px}
+a{color:#3988ed}
+footer{border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;padding:12px 18px}
+button{font:500 13px -apple-system;border:0;border-radius:7px;padding:7px 13px;background:var(--soft)}
+#submit{background:#1269d3;color:white}button:disabled{opacity:.4}button:active{filter:brightness(.85)}
+</style>
+<main><div id="loading">正在优化选中文字…</div><div id="content" style="display:none"></div></main>
+<footer><button id="cancel">取消　Esc</button><button id="submit" disabled>替换原选区　⌘↩</button></footer>
+<script src="editor.js"></script>
+</html>

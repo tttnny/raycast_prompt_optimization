@@ -5,3 +5,6 @@
 .DS_Store
 .env
 /assets/selection-helper
+/assets/composer
+/assets/editor.js
+/assets/editor.js.LEGAL.txt

@@ -101,6 +101,14 @@ func run() {
     guard let line = readLine(), let output = try? JSONDecoder().decode(String.self, from: Data(line.utf8)),
           !output.isEmpty else { return }
 
+    // macOS restores focus asynchronously after the composer exits.
+    if CommandLine.arguments.contains("--editor") {
+        for _ in 0..<25 {
+            if let current = Editor.focused(), CFEqual(current.app, editor.app) { break }
+            usleep(20000)
+        }
+    }
+
     // Some apps expose selected text without a range. Allow copying only.
     guard let range, range.location >= 0, range.length > 0, editor.window != nil,
           let paste = editor.app.element("AXMenuBar")?.pasteItem()

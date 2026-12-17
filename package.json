@@ -19,6 +19,13 @@
       "mode": "no-view"
     },
     {
+      "name": "edit-rewrite",
+      "title": "优化并编辑选中文字",
+      "description": "在实时渲染的 Markdown 编辑器中修改结果，按 ⌘↩ 替换原选区。",
+      "keywords": ["优化", "编辑", "markdown", "rewrite"],
+      "mode": "no-view"
+    },
+    {
       "name": "prompt-settings",
       "title": "提示词设置",
       "description": "查看和编辑编程提示词优化的系统提示词与用户提示词模板。",
@@ -76,7 +83,7 @@
     {
       "name": "outputMode",
       "title": "结果处理",
-      "description": "替换选中文字时也会把优化结果复制到剪贴板，也可选择只复制优化结果。",
+      "description": "仅适用于「优化选中文字」。替换选中文字时也会把优化结果复制到剪贴板，也可选择只复制优化结果。",
       "type": "dropdown",
       "required": true,
       "default": "replace",
@@ -84,12 +91,22 @@
         { "title": "替换选中文字", "value": "replace" },
         { "title": "复制到剪贴板", "value": "copy" }
       ]
+    },
+    {
+      "name": "editorAlwaysOnTop",
+      "title": "窗口置顶",
+      "label": "保持优化编辑窗口在最前方",
+      "description": "切换应用时，编辑窗口仍显示在普通窗口上方。下次打开编辑窗口时生效。",
+      "type": "checkbox",
+      "required": false,
+      "default": true
     }
   ],
   "scripts": {
     "build:selection": "mkdir -p tmp && TMPDIR=$PWD/tmp swiftc native/Selection.swift -o assets/selection-helper",
-    "predev": "npm run build:selection",
-    "prebuild": "npm run build:selection",
+    "build:editor": "mkdir -p tmp && TMPDIR=$PWD/tmp swiftc native/Composer.swift -o assets/composer && esbuild native/editor.js --bundle --minify --outfile=assets/editor.js",
+    "predev": "npm run build:selection && npm run build:editor",
+    "prebuild": "npm run build:selection && npm run build:editor",
     "build": "ray build -o tmp/build --exit-on-error",
     "dev": "ray develop",
     "typecheck": "tsc --noEmit"
@@ -99,6 +116,12 @@
     "react": "19.3.1"
   },
   "devDependencies": {
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-list": "^3.35.2",
+    "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/markdown": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
   }
 }
