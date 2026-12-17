@@ -87,6 +87,9 @@
     }
   ],
   "scripts": {
+    "build:selection": "mkdir -p tmp && TMPDIR=$PWD/tmp swiftc native/Selection.swift -o assets/selection-helper",
+    "predev": "npm run build:selection",
+    "prebuild": "npm run build:selection",
     "build": "ray build -o tmp/build --exit-on-error",
     "dev": "ray develop",
     "typecheck": "tsc --noEmit"
