@@ -2,6 +2,7 @@ import {
   buildEnhancePromptMessages,
   buildRepairFeedbackMessage,
   defaultPrompts,
+  restoreMissingLeadingTokens,
   validateAndRepairEnhancedOutput,
   type ChatMessage,
   type PromptTemplates,
@@ -131,6 +132,7 @@ export async function rewriteText(
   const requireTags = messages[0].content.includes("<rewritten_prompt>");
 
   let bestText = "";
+  let bestErrorCount = Number.POSITIVE_INFINITY;
   for (let attempt = 0; attempt <= MAX_REPAIR_ATTEMPTS; attempt += 1) {
     const raw = await requestCompletion(
       endpoint,
@@ -142,7 +144,10 @@ export async function rewriteText(
       timeout,
     );
     const check = validateAndRepairEnhancedOutput(raw, trimmedSource, { requireTags });
-    if (check.text) bestText = check.text;
+    if (check.text && check.errors.length < bestErrorCount) {
+      bestText = check.text;
+      bestErrorCount = check.errors.length;
+    }
     if (check.ok || attempt === MAX_REPAIR_ATTEMPTS) break;
 
     messages.push(
@@ -154,6 +159,7 @@ export async function rewriteText(
   if (!bestText) {
     throw new CompletionError("模型没有返回可用的正文，请检查模型配置。");
   }
+  bestText = restoreMissingLeadingTokens(bestText, trimmedSource);
   const leadingWhitespace = source.match(/^\s*/)?.[0] ?? "";
   const trailingWhitespace = source.match(/\s*$/)?.[0] ?? "";
   return leadingWhitespace + bestText + trailingWhitespace;
