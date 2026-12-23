@@ -4,6 +4,7 @@ import {
   environment,
   openExtensionPreferences,
   PopToRootType,
+  showHUD,
   showToast,
   Toast,
 } from "@raycast/api";
@@ -28,7 +29,7 @@ export async function runRewrite(edit: boolean) {
     });
     return;
   }
-  if (selection === "empty") {
+  if (selection === "empty" && !edit) {
     await showToast({
       style: Toast.Style.Failure,
       title: "未读取到选中的文字",
@@ -40,12 +41,17 @@ export async function runRewrite(edit: boolean) {
   let toast: Toast | undefined;
   try {
     if (edit) {
-      const text = await editResult(selection.text);
+      const text = selection === "empty" ? await editResult() : await editResult(selection.text);
       if (!text) return;
       await Clipboard.copy(text);
-      await reportResult(await selection.replace(text));
+      if (selection === "empty") {
+        await showHUD("已复制内容", { popToRootType: PopToRootType.Immediate });
+      } else {
+        await reportResult(await selection.replace(text));
+      }
       return;
     }
+    if (selection === "empty") return;
     toast = await showToast({
       style: Toast.Style.Animated,
       title: "正在优化编程提示词…",
@@ -62,6 +68,6 @@ export async function runRewrite(edit: boolean) {
     toast.message = error instanceof CompletionError ? error.message : "无法处理结果，请稍后再试。";
     toast.primaryAction = { title: "打开扩展设置", onAction: openExtensionPreferences };
   } finally {
-    selection.close();
+    if (selection !== "empty") selection.close();
   }
 }

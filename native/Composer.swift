@@ -2,6 +2,18 @@ import AppKit
 import WebKit
 
 final class Composer: NSObject, WKScriptMessageHandler, NSWindowDelegate, WKNavigationDelegate {
+    struct Incoming: Decodable {
+        let type: String
+        let text: String?
+        let replace: Bool?
+        let message: String?
+    }
+
+    struct Outgoing: Encodable {
+        let type: String
+        let text: String?
+    }
+
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 460),
                           styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
     let web = WKWebView()
@@ -9,7 +21,7 @@ final class Composer: NSObject, WKScriptMessageHandler, NSWindowDelegate, WKNavi
         $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil
     }
     var ready = false
-    var output: String?
+    var pendingInitial: (text: String, replace: Bool)?
 
     func show() {
         web.configuration.userContentController.add(self, name: "composer")
@@ -34,12 +46,32 @@ final class Composer: NSObject, WKScriptMessageHandler, NSWindowDelegate, WKNavi
         NSApp.activate(ignoringOtherApps: true)
         window.makeFirstResponder(web)
         DispatchQueue.global().async {
-            guard let line = readLine(), let value = try? JSONDecoder().decode(String.self, from: Data(line.utf8))
-            else { exit(1) }
-            DispatchQueue.main.async {
-                self.output = value
-                self.populate()
+            while let line = readLine() {
+                guard let message = try? JSONDecoder().decode(Incoming.self, from: Data(line.utf8)) else { continue }
+                DispatchQueue.main.async { self.receive(message) }
             }
+            DispatchQueue.main.async { exit(0) }
+        }
+    }
+
+    func receive(_ message: Incoming) {
+        switch message.type {
+        case "init":
+            guard let text = message.text else { return }
+            let replace = message.replace ?? false
+            if ready {
+                loadInitial(text, replace)
+            } else {
+                pendingInitial = (text, replace)
+            }
+        case "enhanced":
+            guard let text = message.text, ready else { return }
+            applyEnhanced(text)
+        case "error":
+            guard ready else { return }
+            showError(message.message ?? "增强失败，请稍后再试。")
+        default:
+            break
         }
     }
 
@@ -57,16 +89,33 @@ final class Composer: NSObject, WKScriptMessageHandler, NSWindowDelegate, WKNavi
         try? data.write(to: sizeFile, options: .atomic)
     }
 
-    func populate() {
-        guard ready, let output else { return }
-        web.callAsyncJavaScript("loadResult(text)", arguments: ["text": output], in: nil, in: .page) { result in
+    private func loadInitial(_ text: String, _ replace: Bool) {
+        web.callAsyncJavaScript("loadInitial(text, replace)", arguments: ["text": text, "replace": replace], in: nil, in: .page) { result in
             if case .failure = result { exit(1) }
         }
     }
 
+    private func applyEnhanced(_ text: String) {
+        web.callAsyncJavaScript("applyEnhanced(text)", arguments: ["text": text], in: nil, in: .page) { result in
+            if case .failure = result { exit(1) }
+        }
+    }
+
+    private func showError(_ message: String) {
+        web.callAsyncJavaScript("showEnhanceError(message)", arguments: ["message": message], in: nil, in: .page)
+    }
+
+    private func send(_ message: Outgoing) {
+        guard let data = try? JSONEncoder().encode(message) else { return }
+        FileHandle.standardOutput.write(data + Data([10]))
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         ready = true
-        populate()
+        if let initial = pendingInitial {
+            pendingInitial = nil
+            loadInitial(initial.text, initial.replace)
+        }
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { exit(1) }
@@ -74,12 +123,26 @@ final class Composer: NSObject, WKScriptMessageHandler, NSWindowDelegate, WKNavi
     func windowWillClose(_ notification: Notification) { exit(0) }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.frameInfo.isMainFrame, let text = message.body as? String else { return }
-        if text.isEmpty { exit(0) }
-        window.orderOut(nil)
-        NSApp.hide(nil)
-        FileHandle.standardOutput.write(try! JSONEncoder().encode(text))
-        exit(0)
+        guard message.frameInfo.isMainFrame,
+              let body = message.body as? [String: Any],
+              let type = body["type"] as? String else { return }
+        switch type {
+        case "cancel":
+            exit(0)
+        case "enhance":
+            guard let text = body["text"] as? String,
+                  !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            send(Outgoing(type: "enhance", text: text))
+        case "submit":
+            guard let text = body["text"] as? String else { return }
+            if text.isEmpty { exit(0) }
+            window.orderOut(nil)
+            NSApp.hide(nil)
+            send(Outgoing(type: "result", text: text))
+            exit(0)
+        default:
+            break
+        }
     }
 }
 
